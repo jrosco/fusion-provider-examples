@@ -1,0 +1,9 @@
+Package {
+    name: "config"
+    version: "0.1.0"
+    entry: "config.main"
+    deps: [
+        Dep { name: "fusion", source: .Git { url: "https://github.com/jrosco/fusion.git", rev: "17c97286f6b980d50740a0122d410f15d69d3c3a", path: "core" }, caps: [.Stdio] }
+    ]
+    caps: [.Stdio]
+}

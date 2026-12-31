@@ -1,0 +1,12 @@
+namespace config
+
+@derive(std.Json)
+priv enum Payload {
+    File { name: str, content: str },
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let file = Payload.File { name: "hello.txt", content: "hello from Fusion" }
+    let item = fusion.resource("file:hello.txt", "example/file", file, fusion.Options {})
+    fusion.run([fusion.stack("dev", [item])])
+}
