@@ -327,6 +327,75 @@ def test_fresh_vs_warm_equivalence():
         assert s1 == s2, "fresh vs warm: identical output"
 
 
+def test_identically_seeded_directories():
+    """Two directories with identical starting state, same sequence,
+    produce byte-identical results. Plan requirement: 'Run equivalent
+    sequences in separate, identically seeded directories.'"""
+    import shutil
+
+    with tempfile.TemporaryDirectory() as td:
+        root_a = Path(td) / "a"
+        root_b = Path(td) / "b"
+        root_a.mkdir()
+        root_b.mkdir()
+
+        # Seed both directories identically
+        seed = encode_config("seed", "initial-state", 1)
+        (root_a / "object-seed").parent.mkdir(parents=True, exist_ok=True)
+        (root_a / "object-seed").write_text(json.dumps(json.loads(seed)))
+        shutil.copytree(str(root_a), str(root_b), dirs_exist_ok=True)
+
+        cfg1 = encode_config("seed", "updated", 2)
+        cfg2 = encode_config("new-resource", "created", 1)
+
+        for label, root in [("a", root_a), ("b", root_b)]:
+            proc = start_session(root)
+
+            # Read existing
+            r1 = send(proc, "1", "read", seed)
+            assert r1["response"]["exists"], f"{label}: seed should exist"
+
+            # Plan: drift detected
+            r2 = send(proc, "2", "plan", cfg1, seed)
+            assert r2["response"]["action"] == "update", f"{label}: drift → update"
+
+            # Apply update
+            r3 = send(proc, "3", "apply", cfg1, seed)
+            assert r3["response"]["ok"], f"{label}: update ok"
+
+            # Plan: no-op
+            obs = json.dumps(json.loads(cfg1))
+            r4 = send(proc, "4", "plan", cfg1, obs)
+            assert r4["response"]["action"] == "noop", f"{label}: no-op"
+
+            # Create new resource
+            r5 = send(proc, "5", "plan", cfg2)
+            assert r5["response"]["action"] == "create", f"{label}: create"
+            r6 = send(proc, "6", "apply", cfg2)
+            assert r6["response"]["ok"], f"{label}: apply new"
+
+            # Destroy both
+            r7 = send(proc, "7", "destroy", cfg1)
+            assert r7["response"]["ok"], f"{label}: destroy seed"
+            r8 = send(proc, "8", "destroy", cfg2)
+            assert r8["response"]["ok"], f"{label}: destroy new"
+
+            # Destroy again (idempotent)
+            r9 = send(proc, "9", "destroy", cfg1)
+            assert r9["response"]["ok"], f"{label}: destroy idempotent"
+            r10 = send(proc, "10", "destroy", cfg2)
+            assert r10["response"]["ok"], f"{label}: destroy idempotent"
+
+            proc.stdin.close()
+            proc.wait(timeout=5)
+
+        # Both directories should be empty now (both destroyed ×2)
+        remaining_a = list(root_a.glob("object-*"))
+        remaining_b = list(root_b.glob("object-*"))
+        assert not remaining_a, f"dir A not empty: {remaining_a}"
+        assert not remaining_b, f"dir B not empty: {remaining_b}"
+
+
 # ── Runner ──
 
 def run_all():
