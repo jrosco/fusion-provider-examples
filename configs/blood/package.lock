@@ -1,0 +1,13 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "fusion"
+      url: "https://github.com/jrosco/fusion.git"
+      version: "0.1.0"
+      commit: "17c97286f6b980d50740a0122d410f15d69d3c3a"
+      hash: "blake3:9146677f088b3fbc97525de78981701be3f887932fe1622ca857367bd1523284"
+      path: "core"
+      caps: [.Stdio]
+    }
+  ]
+}
