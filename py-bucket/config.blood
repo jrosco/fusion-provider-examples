@@ -1,0 +1,23 @@
+namespace config
+
+// Blood config targeting the Python S3 provider.
+// The typed schema is imported from the plugin's model package.
+//
+// Install: fusion plugin install aws/python-s3 ../python-s3/s3-provider.py
+// Build:   blood pkg lock && blood build config.main -o ./config
+// Plan:    fusion plan py-dev ./config
+
+fn stack(name: str, reg: str) -> Vec<fusion.Resource> {
+    let b = s3.Resource.Bucket {
+        name: "${name}-py-bucket",
+        reg: reg.clone(),
+        versioning: Option.Some("Enabled"),
+        encryption: Option.Some("AES256"),
+        tags: Option.Some([s3.Tag { key: "provider", value: "python" }]),
+    }
+    [fusion.resource(s3.id(b), "aws/python-s3", b, fusion.Options {})]
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    fusion.run([fusion.stack("py-dev", stack("joelcumberland", "ap-southeast-2"))])
+}

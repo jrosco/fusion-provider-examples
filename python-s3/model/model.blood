@@ -1,0 +1,26 @@
+namespace s3
+
+// Typed S3 bucket schema — bundled with the python-s3 plugin.
+// Configs import this package:
+//   Dep { name: "s3", source: .Path { path: "../python-s3/model" }, caps: [] }
+
+@derive(std.Json)
+pub enum Resource {
+    Bucket {
+        name: str,
+        reg: str,
+        versioning: Option<str> = Option.None,
+        encryption: Option<str> = Option.None,
+        tags: Option<Vec<Tag>> = Option.None,
+    },
+}
+
+@derive(std.Json)
+pub struct Tag {
+    key: str,
+    value: str,
+}
+
+pub fn id(r: Resource) -> str {
+    match r { .Bucket { name, .. } => "bucket:${name}" }
+}
